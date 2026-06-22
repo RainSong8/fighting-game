@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Воинская тропа</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: 'Georgia', serif;
+    background: #0a0f0a;
+    color: #e8dcc4;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: hidden;
+  }
+  
+  .game-container {
+    position: relative;
+    width: 100%;
+    max-width: 900px;
+    height: 700px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,0,0,0.8);
+    background: rgba(10, 15, 10, 0.95);
+  }
+  
+  .game-container.bg-battle {
+    background: linear-gradient(180deg, #2a1a1a 0%, #3a2020 40%, #2a1a1a 100%);
+  }
+  
+  .screen { 
+    display: none; 
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    padding: 30px;
+  }
+  .screen.active { display: flex; flex-direction: column; }
+  
+  #menu-screen {
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow-y: auto;
+  }
+  
+  h1 {
+    text-align: center;
+    color: #a84a3a;
+    font-size: 2.5em;
+    margin-bottom: 25px;
+    text-shadow: 0 0 20px rgba(168, 74, 58, 0.4);
+    letter-spacing: 3px;
+  }
+  
+  h2 {
+    color: #a84a3a;
+    margin-bottom: 12px;
+    font-size: 1.2em;
+    text-align: center;
+  }
+  
+  .loot-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(60, 30, 30, 0.7);
+    border: 2px solid #6b3030;
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: #e8dcc4;
+    font-family: inherit;
+    font-size: 0.9em;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 11;
+  }
+  
+  .loot-btn:hover {
+    background: rgba(80, 40, 40, 0.9);
+    border-color: #a84a3a;
+    transform: translateY(-2px);
+  }
+  
+  .loot-btn .icon { font-size: 1.2em; }
+  
+  .enemies-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+    width: 100%;
+    max-width: 700px;
+  }
+  
+  .enemy-card {
+    background: rgba(60, 30, 30, 0.6);
+    border: 2px solid #6b3030;
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .enemy-card:hover {
+    background: rgba(80, 40, 40, 0.8);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+  }
+  
+  .enemy-card.selected {
+    background: rgba(140, 50, 40, 0.7);
+    border-color: #a84a3a;
+    box-shadow: 0 0 20px rgba(168, 74, 58, 0.4);
+  }
+  
+  .enemy-icon { font-size: 1.8em; min-width: 40px; text-align: center; }
+  .enemy-info { flex: 1; }
+  
+  .enemy-name {
+    font-size: 0.95em;
+    color: #e8dcc4;
+    font-weight: bold;
+    margin-bottom: 2px;
+  }
+  
+  .enemy-stats { font-size: 0.78em; color: #a89078; }
+  
+  .level-selector {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    margin-bottom: 15px;
+  }
+  
+  .level-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(60, 30, 30, 0.6);
+    border: 2px solid #6b3030;
+    color: #e8dcc4;
+    font-size: 1.5em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-family: inherit;
+  }
+  
+  .level-btn:hover { 
+    background: rgba(80, 40, 40, 0.8);
+    transform: scale(1.1);
+  }
+  
+  .level-btn.selected {
+    background: rgba(168, 74, 58, 0.9);
+    color: #fff;
+    border-color: #fff;
+    box-shadow: 0 0 20px rgba(168, 74, 58, 0.6);
+  }
+  
+  .level-desc {
+    font-size: 0.9em;
+    color: #a89078;
+    margin-bottom: 15px;
+    text-align: center;
+    min-height: 45px;
+    padding: 0 20px;
+  }
+  
+  .level-motto {
+    font-size: 1.1em;
+    color: #a84a3a;
+    margin-bottom: 5px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+  
+  .start-btn {
+    padding: 12px 40px;
+    background: linear-gradient(180deg, #8b3020, #6b2015);
+    border: 2px solid #a84a3a;
+    color: #fff;
+    font-size: 1.15em;
+    font-family: inherit;
+    border-radius: 8px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.3s;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+  }
+  
+  .start-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, #a53a2a, #8b3020);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(168, 74, 58, 0.4);
+  }
+  
+  .start-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  
+  #battle-screen { justify-content: space-between; }
+  
+  .level-indicator {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(168, 74, 58, 0.4);
+    border-radius: 8px;
+    padding: 8px 15px;
+    color: #a84a3a;
+    font-size: 0.95em;
+    font-weight: bold;
+    z-index: 5;
+  }
+  
+  .battle-log {
+    background: rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(168, 74, 58, 0.3);
+    border-radius: 8px;
+    padding: 15px 25px;
+    margin-bottom: 15px;
+    min-height: 130px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    backdrop-filter: blur(5px);
+  }
+  
+  .log-turn {
+    color: #a84a3a;
+    font-size: 0.95em;
+    margin-bottom: 8px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+  
+  .log-text {
+    color: #e8dcc4;
+    font-size: 1.05em;
+    line-height: 1.6;
+  }
+  
+  .log-text.damage { color: #e07070; }
+  .log-text.dodge { color: #80b8e0; }
+  .log-text.block { color: #d4a870; }
+  .log-text.status { color: #c080c0; font-style: italic; }
+  .log-text.flee { color: #a0d0a0; }
+  .log-text.rare { color: #ff6060; font-weight: bold; }
+  
+  .combatants {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin-bottom: 15px;
+    gap: 20px;
+  }
+  
+  .combatant {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(168, 74, 58, 0.3);
+    border-radius: 10px;
+    padding: 15px;
+    text-align: center;
+  }
+  
+  .combatant-icon { font-size: 3em; margin-bottom: 8px; }
+  
+  .combatant-name {
+    color: #e8dcc4;
+    font-size: 1.1em;
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+  
+  .hp-bar-container {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(168, 74, 58, 0.3);
+    border-radius: 6px;
+    height: 20px;
+    overflow: hidden;
+    margin-bottom: 5px;
+  }
+  
+  .hp-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #a84a3a, #803020);
+    transition: width 0.5s ease;
+    border-radius: 5px;
+  }
+  
+  .hp-bar.player {
+    background: linear-gradient(90deg, #5a8a4a, #3a6a2a);
+  }
+  
+  .hp-text { color: #e8dcc4; font-size: 0.9em; }
+  
+  .statuses {
+    margin-top: 8px;
+    min-height: 20px;
+    font-size: 0.85em;
+  }
+  
+  .status-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    margin: 2px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  
+  .status-poison {
+    background: rgba(100, 180, 100, 0.3);
+    border: 1px solid #6a6;
+    color: #9f9;
+  }
+  
+  .status-bleed {
+    background: rgba(180, 60, 60, 0.3);
+    border: 1px solid #a44;
+    color: #f99;
+  }
+  
+  .status-injury {
+    background: rgba(180, 140, 60, 0.3);
+    border: 1px solid #a84;
+    color: #fc9;
+  }
+  
+  .vs-icon {
+    font-size: 2em;
+    color: #a84a3a;
+    font-weight: bold;
+    text-shadow: 0 0 10px rgba(168, 74, 58, 0.5);
+  }
+  
+  .action-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+  
+  .action-btn {
+    padding: 12px 8px;
+    background: linear-gradient(180deg, rgba(100, 40, 30, 0.9), rgba(70, 25, 20, 0.9));
+    border: 2px solid rgba(168, 74, 58, 0.6);
+    color: #fff;
+    font-size: 0.95em;
+    font-family: inherit;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  
+  .action-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(140, 50, 40, 1), rgba(100, 40, 30, 1));
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(168, 74, 58, 0.4);
+  }
+  
+  .action-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  
+  .action-btn .icon { font-size: 1.6em; }
+  .action-btn .label { font-size: 0.9em; }
+  
+  .controls {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+  }
+  
+  .btn-secondary {
+    padding: 10px 25px;
+    background: rgba(60, 30, 30, 0.6);
+    border: 1px solid rgba(100, 40, 40, 0.6);
+    color: #e8dcc4;
+    font-family: inherit;
+    font-size: 1em;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  
+  .btn-secondary:hover { 
+    background: rgba(80, 40, 40, 0.8);
+    border-color: rgba(168, 74, 58, 0.6);
+  }
+  
+  .victory-glow { animation: victoryPulse 1s ease; }
+  @keyframes victoryPulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(100, 200, 100, 0); }
+    50% { box-shadow: 0 0 50px rgba(100, 200, 100, 0.6); }
+  }
+  
+  .defeat-shake { animation: shake 0.5s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-10px); }
+    40%, 80% { transform: translateX(10px); }
+  }
+  
+  @keyframes lootDrop {
+    0% { transform: translateY(-30px); opacity: 0; }
+    60% { transform: translateY(5px); opacity: 1; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  
+  .modal-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(5px);
+  }
+  
+  .modal-overlay.active { display: flex; }
+  
+  .modal {
+    background: linear-gradient(180deg, #2a1a1a, #1a1010);
+    border: 2px solid #a84a3a;
+    border-radius: 12px;
+    padding: 30px;
+    max-width: 500px;
+    width: 90%;
+    max-height: 80%;
+    overflow-y: auto;
+    box-shadow: 0 0 50px rgba(168, 74, 58, 0.3);
+    position: relative;
+  }
+  
+  .modal-title {
+    color: #a84a3a;
+    font-size: 1.5em;
+    text-align: center;
+    margin-bottom: 15px;
+    text-shadow: 0 0 10px rgba(168, 74, 58, 0.4);
+  }
+  
+  .modal-subtitle {
+    color: #a89078;
+    text-align: center;
+    margin-bottom: 15px;
+    font-style: italic;
+  }
+  
+  .modal-hint {
+    text-align: center;
+    padding: 20px;
+    color: #a84a3a;
+    font-size: 1.05em;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    border: 1px dashed rgba(168, 74, 58, 0.4);
+  }
+  
+  .loot-list { list-style: none; }
+  
+  .loot-list li {
+    padding: 10px 15px;
+    margin-bottom: 6px;
+    background: rgba(0, 0, 0, 0.3);
+    border-left: 3px solid #6b3030;
+    border-radius: 4px;
+    color: #e8dcc4;
+    font-size: 1em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.2s;
+  }
+  
+  .loot-list li:hover {
+    background: rgba(100, 40, 40, 0.4);
+    border-left-color: #a84a3a;
+    transform: translateX(5px);
+  }
+  
+  .loot-chance {
+    color: #a84a3a;
+    font-weight: bold;
+    font-size: 0.95em;
+  }
+  
+  .loot-drop-list {
+    list-style: none;
+    margin-bottom: 20px;
+  }
+  
+  .loot-drop-list li {
+    padding: 12px 18px;
+    margin-bottom: 8px;
+    background: rgba(240, 208, 96, 0.1);
+    border: 1px solid rgba(240, 208, 96, 0.4);
+    border-left: 4px solid #f0d060;
+    border-radius: 6px;
+    color: #f0e0a0;
+    font-size: 1.1em;
+    font-weight: bold;
+    text-align: center;
+    animation: lootDrop 0.8s ease backwards;
+  }
+  
+  .loot-drop-list li:nth-child(1) { animation-delay: 0.1s; }
+  .loot-drop-list li:nth-child(2) { animation-delay: 0.3s; }
+  .loot-drop-list li:nth-child(3) { animation-delay: 0.5s; }
+  .loot-drop-list li:nth-child(4) { animation-delay: 0.7s; }
+  
+  .empty-loot {
+    text-align: center;
+    padding: 25px;
+    color: #a89078;
+    font-style: italic;
+    font-size: 1.05em;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    margin-bottom: 20px;
+  }
+  
+  .modal-continue-btn {
+    display: block;
+    margin: 0 auto;
+    padding: 12px 40px;
+    background: linear-gradient(180deg, #8b3020, #6b2015);
+    border: 2px solid #a84a3a;
+    color: #fff;
+    font-size: 1.1em;
+    font-family: inherit;
+    border-radius: 8px;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.3s;
+  }
+  
+  .modal-continue-btn:hover {
+    background: linear-gradient(180deg, #a53a2a, #8b3020);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(168, 74, 58, 0.4);
+  }
+  
+  .modal-close {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    background: transparent;
+    border: none;
+    color: #a84a3a;
+    font-size: 1.8em;
+    cursor: pointer;
+    transition: all 0.2s;
+    line-height: 1;
+  }
+  
+  .modal-close:hover {
+    color: #fff;
+    transform: scale(1.2);
+  }
+</style>
+</head>
+<body>
+
+<div class="game-container" id="game-container">
+  <div id="menu-screen" class="screen active">
+    <button class="loot-btn" id="loot-btn">
+      <span class="icon">🎁</span>
+      <span>Добыча</span>
+    </button>
+    
+    <h1>ВОИНСКАЯ ТРОПА</h1>
+    
+    <h2>Выберите противника:</h2>
+    <div class="enemies-grid" id="enemies-grid"></div>
+    
+    <h2>Ваш уровень боевого навыка:</h2>
+    <div class="level-selector">
+      <button class="level-btn" data-level="1">1</button>
+      <button class="level-btn" data-level="2">2</button>
+      <button class="level-btn" data-level="3">3</button>
+      <button class="level-btn" data-level="4">4</button>
+      <button class="level-btn" data-level="5">5</button>
+    </div>
+    <div id="level-desc" class="level-desc">Выберите уровень боевого навыка</div>
+    
+    <button id="start-btn" class="start-btn" disabled>НАЧАТЬ БОЙ</button>
+  </div>
+  
+  <div id="battle-screen" class="screen">
+    <div class="level-indicator" id="level-indicator">Уровень: —</div>
+    
+    <div class="battle-log" id="battle-log">
+      <div class="log-turn" id="log-turn">Начало боя</div>
+      <div class="log-text" id="log-text">Вы встретились с противником...</div>
+    </div>
+    
+    <div class="combatants">
+      <div class="combatant">
+        <div class="combatant-icon">🐱</div>
+        <div class="combatant-name">Вы</div>
+        <div class="hp-bar-container">
+          <div class="hp-bar player" id="player-hp-bar" style="width: 100%"></div>
+        </div>
+        <div class="hp-text" id="player-hp-text">250 / 250</div>
+        <div class="statuses" id="player-statuses"></div>
+      </div>
+      
+      <div class="vs-icon">⚔️</div>
+      
+      <div class="combatant">
+        <div class="combatant-icon" id="enemy-icon">🐺</div>
+        <div class="combatant-name" id="enemy-name">Противник</div>
+        <div class="hp-bar-container">
+          <div class="hp-bar" id="enemy-hp-bar" style="width: 100%"></div>
+        </div>
+        <div class="hp-text" id="enemy-hp-text">100 / 100</div>
+        <div class="statuses" id="enemy-statuses"></div>
+      </div>
+    </div>
+    
+    <div class="action-buttons">
+      <button class="action-btn" data-action="attack">
+        <span class="icon">⚔️</span>
+        <span class="label">Атаковать</span>
+      </button>
+      <button class="action-btn" data-action="dodge">
+        <span class="icon">💨</span>
+        <span class="label">Увернуться</span>
+      </button>
+      <button class="action-btn" data-action="block">
+        <span class="icon">🛡️</span>
+        <span class="label">Заблокировать</span>
+      </button>
+      <button class="action-btn" data-action="flee">
+        <span class="icon">🏃</span>
+        <span class="label">Сбежать</span>
+      </button>
+    </div>
+    
+    <div class="controls">
+      <button id="back-btn" class="btn-secondary">В меню</button>
+      <button id="restart-btn" class="btn-secondary">Новый бой</button>
+    </div>
+  </div>
+  
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal">
+      <button class="modal-close" id="modal-close" style="display:none;">×</button>
+      <div class="modal-title" id="modal-title">Добыча</div>
+      <div id="modal-content">
+        <div class="modal-hint">Выберите противника в меню, чтобы увидеть его добычу.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== ЧАСТИ ТЕЛА =====
+// В которые можно вцепиться (НЕ морда!)
+const GRAB_PARTS = ['бок', 'переднюю лапу', 'заднюю лапу', 'ухо'];
+// Обычные части тела для царапания/кусания
+const NORMAL_PARTS = ['морду', 'бок', 'переднюю лапу', 'заднюю лапу', 'ухо'];
+// Только для филина
+const OWL_PARTS = ['морду', 'лапу', 'бок'];
+// Только для гадюки (кусает)
+const VIPER_PARTS = ['лапу', 'хвост', 'бок'];
+
+// ===== ШАНСЫ СТАТУСОВ ПО УРОВНЯМ =====
+const STATUS_CHANCES = {
+  1: { bleed: 0.45, injury: 0.40 },
+  2: { bleed: 0.35, injury: 0.30 },
+  3: { bleed: 0.15, injury: 0.05 },
+  4: { bleed: 0.10, injury: 0.03 },
+  5: { bleed: 0.10, injury: 0.02 }
+};
+
+// ===== ГЕНЕРАЦИЯ ТЕКСТА АТАКИ =====
+function generateAttackText(enemyData, enemyKey) {
+  // 5% шанс атаки по глазу (только бродяги и чужак)
+  if (enemyData.eyeAttackTexts && Math.random() < 0.05) {
+    const text = enemyData.eyeAttackTexts[Math.floor(Math.random() * enemyData.eyeAttackTexts.length)];
+    return { 
+      text: text.replace('{name}', enemyData.name), 
+      rare: true, 
+      eyeAttack: true 
+    };
+  }
+  
+  // 10% шанс редкой атаки (загривок/шея)
+  if (enemyData.canGrabNeck && Math.random() < 0.10) {
+    const rareTexts = enemyData.rareAttackTexts;
+    const text = rareTexts[Math.floor(Math.random() * rareTexts.length)];
+    return { 
+      text: text.replace('{name}', enemyData.name), 
+      rare: true, 
+      eyeAttack: false 
+    };
+  }
+  
+  // Обычная атака
+  const texts = enemyData.attackTexts;
+  const textTemplate = texts[Math.floor(Math.random() * texts.length)];
+  
+  // Определяем часть тела в зависимости от типа действия
+  let part;
+  if (textTemplate.includes('{grab}')) {
+    part = GRAB_PARTS[Math.floor(Math.random() * GRAB_PARTS.length)];
+  } else if (textTemplate.includes('{peck}')) {
+    part = OWL_PARTS[Math.floor(Math.random() * OWL_PARTS.length)];
+  } else if (textTemplate.includes('{bite}')) {
+    const parts = enemyKey === 'viper' ? VIPER_PARTS : NORMAL_PARTS;
+    part = parts[Math.floor(Math.random() * parts.length)];
+  } else if (textTemplate.includes('{scratch}')) {
+    const parts = enemyKey === 'owl' ? OWL_PARTS : NORMAL_PARTS;
+    part = parts[Math.floor(Math.random() * parts.length)];
+  } else {
+    part = NORMAL_PARTS[Math.floor(Math.random() * NORMAL_PARTS.length)];
+  }
+  
+  const text = textTemplate
+    .replace('{name}', enemyData.name)
+    .replace(/\{(scratch|bite|grab|peck)\}/, part);
+  
+  return { text, rare: false, eyeAttack: false };
+}
+
+// ===== ДАННЫЕ О ПРОТИВНИКАХ =====
+const ENEMIES = {
+  largeDog: {
+    name: 'Крупная собака',
+    icon: '🐕',
+    hp: 300,
+    minDamage: 35,
+    maxDamage: 48,
+    canFlee: false,
+    canGrabNeck: true,
+    attackTexts: [
+      '{name} бросается и кусает Вас в {bite}!',
+      '{name} царапает Вам {scratch}!',
+      '{name} вцепляется в {grab}!',
+      '{name} хватает Вас за {grab}!'
+    ],
+    rareAttackTexts: [
+      '{name} вцепляется Вам в загривок!',
+      '{name} кусает Вас в шею!'
+    ],
+    loot: [
+      { name: 'Клочок шерсти', chance: 60 },
+      { name: 'Клык', chance: 35 },
+      { name: 'Старый ошейник', chance: 3 }
+    ]
+  },
+  smallDog: {
+    name: 'Мелкая собака',
+    icon: '🐩',
+    hp: 150,
+    minDamage: 20,
+    maxDamage: 30,
+    canFlee: true,
+    canGrabNeck: true,
+    fleeText: 'Мелкая собака поджимает хвост и убегает!',
+    attackTexts: [
+      '{name} кусает Вас в {bite}!',
+      '{name} злобно царапает Вам {scratch}!',
+      '{name} бросается и вцепляется в {grab}!',
+      '{name} хватает Вас за {grab}!'
+    ],
+    rareAttackTexts: [
+      '{name} вцепляется Вам в загривок!',
+      '{name} кусает Вас в шею!'
+    ],
+    loot: [
+      { name: 'Клочок шерсти', chance: 60 },
+      { name: 'Клык', chance: 35 },
+      { name: 'Старый ошейник', chance: 3 },
+      { name: 'Рваный бант', chance: 3 }
+    ]
+  },
+  fox: {
+    name: 'Лиса',
+    icon: '🦊',
+    hp: 170,
+    minDamage: 25,
+    maxDamage: 35,
+    canFlee: true,
+    canGrabNeck: true,
+    fleeText: 'Лиса юркает в кусты и скрывается!',
+    attackTexts: [
+      '{name} кусает Вас в {bite}!',
+      '{name} ловко царапает Вам {scratch}!',
+      '{name} бросается из засады и вцепляется в {grab}!',
+      '{name} хватает Вас за {grab}!'
+    ],
+    rareAttackTexts: [
+      '{name} вцепляется Вам в загривок!',
+      '{name} кусает Вас в шею!'
+    ],
+    loot: [
+      { name: 'Клочок шерсти', chance: 60 },
+      { name: 'Клык', chance: 35 }
+    ]
+  },
+  badger: {
+    name: 'Барсук',
+    icon: '🦡',
+    hp: 300,
+    minDamage: 40,
+    maxDamage: 52,
+    canFlee: false,
+    canGrabNeck: false,
+    attackTexts: [
+      '{name} яростно вцепляется в {grab}!',
+      '{name} царапает Вам {scratch} мощными когтями!',
+      '{name} бросается на Вас и кусает {bite}!',
+      '{name} хватает Вас за {grab}!'
+    ],
+    loot: [
+      { name: 'Клочок шерсти', chance: 60 },
+      { name: 'Клык', chance: 35 },
+      { name: 'Коготь', chance: 10 }
+    ]
+  },
+  owl: {
+    name: 'Филин',
+    icon: '🦉',
+    hp: 150,
+    minDamage: 30,
+    maxDamage: 40,
+    canFlee: true,
+    canGrabNeck: false,
+    fleeText: 'Филин взмывает в небо и улетает!',
+    attackTexts: [
+      '{name} клюёт Вас в {peck}!',
+      '{name} царапает Вам {scratch} когтями!',
+      '{name} наносит удар клювом в {peck}!',
+      '{name} бесшумно нападает и царапает {scratch}!'
+    ],
+    loot: [
+      { name: 'Перо', chance: 60 },
+      { name: 'Пух', chance: 40 },
+      { name: 'Коготь', chance: 10 }
+    ]
+  },
+  viper: {
+    name: 'Гадюка',
+    icon: '🐍',
+    hp: 130,
+    minDamage: 12,
+    maxDamage: 24,
+    canFlee: false,
+    canGrabNeck: false,
+    attackTexts: [
+      '{name} кусает Вас в {bite}, впрыскивая яд!',
+      '{name} молниеносно жалит Вас в {bite}!',
+      '{name} шипит и кусает {bite}!',
+      '{name} бросается и впивается в {bite}!'
+    ],
+    poison: true,
+    loot: [
+      { name: 'Чешуя', chance: 60 },
+      { name: 'Клык', chance: 35 }
+    ]
+  },
+  marten: {
+    name: 'Куница',
+    icon: '🐿️',
+    hp: 100,
+    minDamage: 20,
+    maxDamage: 30,
+    canFlee: true,
+    canGrabNeck: true,
+    fleeText: 'Куница ловко ускользает в тени!',
+    attackTexts: [
+      '{name} кусает Вас в {bite}!',
+      '{name} ловко царапает Вам {scratch}!',
+      '{name} прыгает и вцепляется в {grab}!',
+      '{name} хватает Вас за {grab}!'
+    ],
+    rareAttackTexts: [
+      '{name} вцепляется Вам в загривок!',
+      '{name} кусает Вас в шею!'
+    ],
+    loot: [
+      { name: 'Клочок шерсти', chance: 60 },
+      { name: 'Клык', chance: 35 }
+    ]
+  },
+  grumpyBandit: {
+    name: 'Несговорчивый бродяга',
+    icon: '🗡️',
+    hp: 200,
+    minDamage: 18,
+    maxDamage: 25,
+    canFlee: false,
+    canGrabNeck: true,
+    attackTexts: [
+      '{name} царапает Вам {scratch}!',
+      '{name} кусает Вас в {bite}!',
+      '{name} бросается и царапает {scratch}!',
+      '{name} вцепляется в {grab}!'
+    ],
+    rareAttackTexts: [
+      '{name} вцепляется Вам в загривок!',
+      '{name} кусает Вас в шею!'
+    ],
+    eyeAttackTexts: [
+      '{name} царапает когтями Ваш глаз!',
+      '{name} наносит удар когтями прямо в глаз!',
+      '{name} рвёт когтями Ваш глаз!'
+    ],
+    loot: [
+      { name: 'Клочок шерсти', chance: 60 },
+      { name: 'Клык', chance: 35 },
+      { name: 'Рваная бандана', chance: 5 }
+    ]
+  },
+  aggressiveBandit: {
+    name: 'Агрессивный бродяга',
+    icon: '🔪',
+    hp: 210,
+    minDamage: 25,
+    maxDamage: 35,
+    canFlee: false,
+    canGrabNeck: true,
+    attackTexts: [
+      '{name} яростно царапает Вам {scratch}!',
+      '{name} бросается и кусает {bite}!',
+      '{name} вцепляется в {grab}!',
+      '{name} со всей силы царапает {scratch}!'
+    ],
+    rareAttackTexts: [
+      '{name} вцепляется Вам в загривок!',
+      '{name} кусает Вас в шею!'
+    ],
+    eyeAttackTexts: [
+      '{name} царапает когтями Ваш глаз!',
+      '{name} наносит удар когтями прямо в глаз!',
+      '{name} рвёт когтями Ваш глаз!'
+    ],
+    loot: [
+      { name: 'Клочок шерсти', chance: 60 },
+      { name: 'Клык', chance: 35 }
+    ]
+  },
+  stranger: {
+    name: 'Чужак',
+    icon: '⚔️',
+    hp: 180,
+    minDamage: 20,
+    maxDamage: 30,
+    canFlee: true,
+    canGrabNeck: true,
+    fleeText: 'Чужак отступает и скрывается в тени!',
+    attackTexts: [
+      '{name} царапает Вам {scratch}!',
+      '{name} кусает Вас в {bite}!',
+      '{name} нападает и вцепляется в {grab}!',
+      '{name} хватает Вас за {grab}!'
+    ],
+    rareAttackTexts: [
+      '{name} вцепляется Вам в загривок!',
+      '{name} кусает Вас в шею!'
+    ],
+    eyeAttackTexts: [
+      '{name} царапает когтями Ваш глаз!',
+      '{name} наносит удар когтями прямо в глаз!',
+      '{name} рвёт когтями Ваш глаз!'
+    ],
+    loot: [
+      { name: 'Клочок шерсти', chance: 60 },
+      { name: 'Клык', chance: 35 }
+    ]
+  }
+};
+
+const LEVEL_MULTIPLIERS = {
+  1: { enemyDamage: 2.0, playerDamage: 0.5, fleeChance: 0.30, dodgeChance: 0.05, motto: 'Бой смертелен' },
+  2: { enemyDamage: 1.5, playerDamage: 0.75, fleeChance: 0.50, dodgeChance: 0.15, motto: 'Шансы невелики' },
+  3: { enemyDamage: 1.0, playerDamage: 1.0, fleeChance: 0.70, dodgeChance: 0.35, motto: 'Равный поединок' },
+  4: { enemyDamage: 0.7, playerDamage: 1.3, fleeChance: 0.85, dodgeChance: 0.50, motto: 'Преимущество за Вами' },
+  5: { enemyDamage: 0.5, playerDamage: 1.6, fleeChance: 0.95, dodgeChance: 0.65, motto: 'Победа неизбежна' }
+};
+
+const PLAYER_BASE_HP = 250;
+const PLAYER_BASE_MIN_DAMAGE = 30;
+const PLAYER_BASE_MAX_DAMAGE = 38;
+const ENEMY_FLEE_CHANCE = 0.50;
+
+let state = {
+  selectedEnemy: null,
+  level: null,
+  playerHP: 250,
+  playerMaxHP: 250,
+  enemyHP: 0,
+  enemyMaxHP: 0,
+  currentEnemy: null,
+  turn: 0,
+  isPoisoned: false,
+  isBleeding: false,
+  isInjured: false,
+  battleOver: false,
+  modalMode: 'loot'
+};
+
+const menuScreen = document.getElementById('menu-screen');
+const battleScreen = document.getElementById('battle-screen');
+const gameContainer = document.getElementById('game-container');
+const enemiesGrid = document.getElementById('enemies-grid');
+const levelBtns = document.querySelectorAll('.level-btn');
+const levelDesc = document.getElementById('level-desc');
+const startBtn = document.getElementById('start-btn');
+const logTurn = document.getElementById('log-turn');
+const logText = document.getElementById('log-text');
+const playerHPBar = document.getElementById('player-hp-bar');
+const playerHPText = document.getElementById('player-hp-text');
+const playerStatuses = document.getElementById('player-statuses');
+const enemyIcon = document.getElementById('enemy-icon');
+const enemyName = document.getElementById('enemy-name');
+const enemyHPBar = document.getElementById('enemy-hp-bar');
+const enemyHPText = document.getElementById('enemy-hp-text');
+const levelIndicator = document.getElementById('level-indicator');
+const actionBtns = document.querySelectorAll('.action-btn');
+const backBtn = document.getElementById('back-btn');
+const restartBtn = document.getElementById('restart-btn');
+const lootBtn = document.getElementById('loot-btn');
+const modalOverlay = document.getElementById('modal-overlay');
+const modalClose = document.getElementById('modal-close');
+const modalTitle = document.getElementById('modal-title');
+const modalContent = document.getElementById('modal-content');
+
+// ===== КАРТОЧКИ ПРОТИВНИКОВ =====
+function renderEnemyCards() {
+  enemiesGrid.innerHTML = '';
+  Object.keys(ENEMIES).forEach(key => {
+    const enemy = ENEMIES[key];
+    const card = document.createElement('div');
+    card.className = 'enemy-card';
+    card.dataset.enemy = key;
+    card.innerHTML = `
+      <div class="enemy-icon">${enemy.icon}</div>
+      <div class="enemy-info">
+        <div class="enemy-name">${enemy.name}</div>
+        <div class="enemy-stats">HP: ${enemy.hp} | Урон: ${enemy.minDamage}-${enemy.maxDamage}</div>
+      </div>
+    `;
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.enemy-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      state.selectedEnemy = key;
+      checkReady();
+    });
+    enemiesGrid.appendChild(card);
+  });
+}
+
+renderEnemyCards();
+
+levelBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    levelBtns.forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    state.level = parseInt(btn.dataset.level);
+    updateLevelDesc();
+    checkReady();
+  });
+});
+
+function updateLevelDesc() {
+  const m = LEVEL_MULTIPLIERS[state.level];
+  levelDesc.innerHTML = `
+    <div class="level-motto">${m.motto}</div>
+    <div style="font-size:0.85em;">
+      Урон врага: <b>×${m.enemyDamage}</b> | Ваш урон: <b>×${m.playerDamage}</b> | Побег: <b>${Math.round(m.fleeChance*100)}%</b> | Уворот: <b>${Math.round(m.dodgeChance*100)}%</b>
+    </div>
+  `;
+}
+
+function checkReady() {
+  startBtn.disabled = !(state.selectedEnemy && state.level);
+}
+
+startBtn.addEventListener('click', startBattle);
+
+// ===== МОДАЛЬНОЕ ОКНО =====
+lootBtn.addEventListener('click', openLootModal);
+modalClose.addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', (e) => {
+  if (e.target === modalOverlay && state.modalMode === 'loot') closeModal();
+});
+
+function closeModal() {
+  modalOverlay.classList.remove('active');
+  if (state.modalMode === 'reward') {
+    gameContainer.classList.remove('bg-battle', 'victory-glow', 'defeat-shake');
+    showScreen('menu');
+  }
+}
+
+function openLootModal() {
+  state.modalMode = 'loot';
+  modalClose.style.display = 'block';
+  
+  if (!state.selectedEnemy) {
+    modalTitle.textContent = '🎁 Добыча';
+    modalContent.innerHTML = `
+      <div class="modal-hint">
+        Сначала выберите противника в меню, чтобы увидеть его добычу.
+      </div>
+    `;
+  } else {
+    const enemy = ENEMIES[state.selectedEnemy];
+    modalTitle.textContent = `🎁 Добыча: ${enemy.name}`;
+    modalContent.innerHTML = '';
+    
+    const subtitle = document.createElement('div');
+    subtitle.className = 'modal-subtitle';
+    subtitle.textContent = 'Что может выпасть после победы:';
+    modalContent.appendChild(subtitle);
+    
+    const list = document.createElement('ul');
+    list.className = 'loot-list';
+    
+    enemy.loot.forEach(item => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${item.name}</span><span class="loot-chance">${item.chance}%</span>`;
+      list.appendChild(li);
+    });
+    
+    modalContent.appendChild(list);
+  }
+  
+  modalOverlay.classList.add('active');
+}
+
+function rollLoot(enemy) {
+  const dropped = [];
+  enemy.loot.forEach(item => {
+    if (Math.random() * 100 < item.chance) {
+      dropped.push(item.name);
+    }
+  });
+  return dropped;
+}
+
+function showLootReward(droppedItems) {
+  state.modalMode = 'reward';
+  modalClose.style.display = 'none';
+  modalTitle.textContent = '🎁 Ваша добыча';
+  modalContent.innerHTML = '';
+  
+  if (droppedItems.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-loot';
+    empty.textContent = 'Вам не удалось ничего добыть...';
+    modalContent.appendChild(empty);
+  } else {
+    const subtitle = document.createElement('div');
+    subtitle.className = 'modal-subtitle';
+    subtitle.textContent = 'Вы получили:';
+    modalContent.appendChild(subtitle);
+    
+    const list = document.createElement('ul');
+    list.className = 'loot-drop-list';
+    
+    droppedItems.forEach(itemName => {
+      const li = document.createElement('li');
+      li.textContent = itemName;
+      list.appendChild(li);
+    });
+    
+    modalContent.appendChild(list);
+  }
+  
+  const continueBtn = document.createElement('button');
+  continueBtn.className = 'modal-continue-btn';
+  continueBtn.textContent = 'ПРОДОЛЖИТЬ';
+  continueBtn.addEventListener('click', closeModal);
+  modalContent.appendChild(continueBtn);
+  
+  modalOverlay.classList.add('active');
+}
+
+// ===== НАЧАЛО БОЯ =====
+function startBattle() {
+  const enemyData = ENEMIES[state.selectedEnemy];
+  
+  state.currentEnemy = enemyData;
+  state.playerHP = PLAYER_BASE_HP;
+  state.playerMaxHP = PLAYER_BASE_HP;
+  state.enemyHP = enemyData.hp;
+  state.enemyMaxHP = enemyData.hp;
+  state.turn = 0;
+  state.isPoisoned = false;
+  state.isBleeding = false;
+  state.isInjured = false;
+  state.battleOver = false;
+  
+  gameContainer.classList.remove('victory-glow', 'defeat-shake');
+  gameContainer.classList.add('bg-battle');
+  
+  levelIndicator.textContent = `Уровень: ${state.level}`;
+  enemyIcon.textContent = enemyData.icon;
+  enemyName.textContent = enemyData.name;
+  
+  updateHPBars();
+  updateStatuses();
+  
+  logTurn.textContent = 'Начало боя';
+  logText.className = 'log-text';
+  logText.innerHTML = `На Вас напал противник <b>[${enemyData.name}]</b>.<br>Выберите действие.`;
+  
+  enableActions();
+  showScreen('battle');
+}
+
+// ===== UI =====
+function updateHPBars() {
+  const playerPercent = Math.max(0, (state.playerHP / state.playerMaxHP) * 100);
+  const enemyPercent = Math.max(0, (state.enemyHP / state.enemyMaxHP) * 100);
+  
+  playerHPBar.style.width = playerPercent + '%';
+  enemyHPBar.style.width = enemyPercent + '%';
+  
+  playerHPText.textContent = `${Math.max(0, state.playerHP)} / ${state.playerMaxHP}`;
+  enemyHPText.textContent = `${Math.max(0, state.enemyHP)} / ${state.enemyMaxHP}`;
+}
+
+function updateStatuses() {
+  let playerHTML = '';
+  if (state.isPoisoned) playerHTML += `<span class="status-badge status-poison">☠️ Яд</span>`;
+  if (state.isBleeding) playerHTML += `<span class="status-badge status-bleed">🩸 Кровь</span>`;
+  if (state.isInjured) playerHTML += `<span class="status-badge status-injury">💢 Травма</span>`;
+  playerStatuses.innerHTML = playerHTML;
+}
+
+function enableActions() {
+  actionBtns.forEach(btn => btn.disabled = false);
+}
+
+function disableActions() {
+  actionBtns.forEach(btn => btn.disabled = true);
+}
+
+actionBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (state.battleOver) return;
+    resolveTurn(btn.dataset.action);
+  });
+});
+
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+// ===== ЛОГИКА ХОДА =====
+function resolveTurn(playerAction) {
+  state.turn++;
+  disableActions();
+  
+  const m = LEVEL_MULTIPLIERS[state.level];
+  const enemy = state.currentEnemy;
+  
+  const logLines = [];
+  logLines.push(`<div class="log-turn">Ход ${state.turn}</div>`);
+  
+  // Побег бота
+  if (enemy.canFlee && state.enemyHP > 0 && state.enemyHP < state.enemyMaxHP / 3) {
+    if (Math.random() < ENEMY_FLEE_CHANCE) {
+      logLines.push(`<div class="log-text flee">${enemy.fleeText}</div>`);
+      showLog(logLines);
+      setTimeout(() => endBattle('enemyFled'), 600);
+      return;
+    }
+  }
+  
+  const botAction = Math.random() < 0.6 ? 'attack' : 'dodge';
+  
+  let dodgeSuccess = false;
+  if (playerAction === 'dodge') {
+    dodgeSuccess = Math.random() < m.dodgeChance;
+  }
+  
+  if (playerAction === 'attack') {
+    if (botAction === 'dodge') {
+      logLines.push(`<div class="log-text dodge">Вы атакуете, но противник <b>[${enemy.name}]</b> уворачивается!</div>`);
+    } else {
+      let baseDamage = randomInt(PLAYER_BASE_MIN_DAMAGE, PLAYER_BASE_MAX_DAMAGE);
+      let finalDamage = Math.floor(baseDamage * m.playerDamage);
+      if (state.isInjured) finalDamage = Math.floor(finalDamage * 0.8);
+      if (state.isPoisoned) finalDamage = Math.floor(finalDamage * 0.8);
+      state.enemyHP -= finalDamage;
+      logLines.push(`<div class="log-text">Вы атакуете противника <b>[${enemy.name}]</b>! Нанесено <b>${finalDamage}</b> урона.</div>`);
+    }
+  }
+  
+  if (playerAction === 'dodge') {
+    if (dodgeSuccess) {
+      if (botAction === 'attack') {
+        logLines.push(`<div class="log-text dodge">Вы ловко уворачиваетесь от атаки противника <b>[${enemy.name}]</b>!</div>`);
+      } else {
+        logLines.push(`<div class="log-text dodge">Вы уворачиваетесь, но противник <b>[${enemy.name}]</b> тоже не атакует.</div>`);
+      }
+    } else {
+      if (botAction === 'attack') {
+        logLines.push(`<div class="log-text damage">Вы не смогли увернуться! Противник <b>[${enemy.name}]</b> настигает Вас!</div>`);
+      } else {
+        logLines.push(`<div class="log-text dodge">Вы провалили уворот, но противник <b>[${enemy.name}]</b> не атакует.</div>`);
+      }
+    }
+  }
+  
+  if (playerAction === 'block') {
+    if (botAction === 'attack') {
+      logLines.push(`<div class="log-text block">Вы блокируете удар противника <b>[${enemy.name}]</b>!</div>`);
+    } else {
+      logLines.push(`<div class="log-text block">Вы готовитесь к блоку, но противник <b>[${enemy.name}]</b> не атакует.</div>`);
+    }
+  }
+  
+  if (playerAction === 'flee') {
+    if (Math.random() < m.fleeChance) {
+      logLines.push(`<div class="log-text flee">Вы успешно сбегаете от противника <b>[${enemy.name}]</b>!</div>`);
+      showLog(logLines);
+      setTimeout(() => endBattle('fled'), 600);
+      return;
+    } else {
+      logLines.push(`<div class="log-text damage">Вы пытаетесь сбежать от противника <b>[${enemy.name}]</b>, но он преграждает путь!</div>`);
+    }
+  }
+  
+  const botHitsPlayer = (botAction === 'attack') 
+    && (playerAction !== 'dodge' || !dodgeSuccess);
+  
+  if (botHitsPlayer) {
+    let baseDamage = randomInt(enemy.minDamage, enemy.maxDamage);
+    let finalDamage = Math.floor(baseDamage * m.enemyDamage);
+    
+    if (playerAction === 'block') {
+      finalDamage = Math.floor(finalDamage * 2 / 3);
+    }
+    
+    state.playerHP -= finalDamage;
+    
+    // Генерируем текст атаки
+    const attack = generateAttackText(enemy, state.selectedEnemy);
+    const cssClass = attack.rare ? 'log-text damage rare' : 'log-text damage';
+    logLines.push(`<div class="${cssClass}">${attack.text} Получено <b>${finalDamage}</b> урона.</div>`);
+    
+    // ===== НАЛОЖЕНИЕ СТАТУСОВ =====
+    if (attack.eyeAttack) {
+      // Атака по глазу — ВСЕГДА накладывает кровь + травму
+      if (!state.isBleeding) {
+        state.isBleeding = true;
+        logLines.push(`<div class="log-text status">🩸 У Вас кровотечение из глаза! (5 урона/ход, до конца боя)</div>`);
+      }
+      if (!state.isInjured) {
+        state.isInjured = true;
+        logLines.push(`<div class="log-text status">💢 Повреждён глаз! (-20% урона, до конца боя)</div>`);
+      }
+    } else {
+      // Обычные атаки — шанс зависит от уровня
+      const chances = STATUS_CHANCES[state.level];
+      
+      // Яд (только гадюка) — 25% шанс, навсегда
+      if (enemy.poison && !state.isPoisoned && Math.random() < 0.25) {
+        state.isPoisoned = true;
+        logLines.push(`<div class="log-text status">☠️ Вы отравлены! (10 урона/ход, -20% урона, до конца боя)</div>`);
+      }
+      
+      // Кровотечение
+      if (!state.isBleeding && Math.random() < chances.bleed) {
+        state.isBleeding = true;
+        logLines.push(`<div class="log-text status">🩸 У Вас кровотечение! (5 урона/ход, до конца боя)</div>`);
+      }
+      
+      // Травма
+      if (!state.isInjured && Math.random() < chances.injury) {
+        state.isInjured = true;
+        logLines.push(`<div class="log-text status">💢 Вы получили травму! (-20% урона, до конца боя)</div>`);
+      }
+    }
+  }
+  
+  // ===== ЭФФЕКТЫ СТАТУСОВ В КОНЦЕ ХОДА =====
+  if (state.isPoisoned) {
+    state.playerHP -= 10;
+    logLines.push(`<div class="log-text status">☠️ Яд наносит 10 урона.</div>`);
+  }
+  if (state.isBleeding) {
+    state.playerHP -= 5;
+    logLines.push(`<div class="log-text status">🩸 Кровотечение наносит 5 урона.</div>`);
+  }
+  
+  updateHPBars();
+  updateStatuses();
+  showLog(logLines);
+  
+  setTimeout(() => {
+    if (state.enemyHP <= 0) endBattle('victory');
+    else if (state.playerHP <= 0) endBattle('defeat');
+    else enableActions();
+  }, 500);
+}
+
+function showLog(logLines) {
+  logText.innerHTML = logLines.join('');
+}
+
+function endBattle(result) {
+  state.battleOver = true;
+  disableActions();
+  
+  if (result === 'victory') {
+    logTurn.textContent = '🏆 ПОБЕДА!';
+    logText.innerHTML = `<div class="log-text">Вы одолели противника <b>[${state.currentEnemy.name}]</b>!</div>`;
+    gameContainer.classList.add('victory-glow');
+    
+    const droppedItems = rollLoot(state.currentEnemy);
+    setTimeout(() => showLootReward(droppedItems), 1500);
+    
+  } else if (result === 'defeat') {
+    logTurn.textContent = '💀 ПОРАЖЕНИЕ';
+    logText.innerHTML = `<div class="log-text damage">Противник <b>[${state.currentEnemy.name}]</b> одержал верх...</div>`;
+    gameContainer.classList.add('defeat-shake');
+  } else if (result === 'fled') {
+    logTurn.textContent = '🏃 ПОБЕГ';
+  } else if (result === 'enemyFled') {
+    logTurn.textContent = '💨 ПРОТИВНИК СБЕЖАЛ';
+    logText.innerHTML = `<div class="log-text flee">Противник <b>[${state.currentEnemy.name}]</b> сбежал с поля боя.</div>`;
+  }
+}
+
+function showScreen(name) {
+  menuScreen.classList.remove('active');
+  battleScreen.classList.remove('active');
+  if (name === 'menu') menuScreen.classList.add('active');
+  if (name === 'battle') battleScreen.classList.add('active');
+}
+
+backBtn.addEventListener('click', () => {
+  gameContainer.classList.remove('bg-battle', 'victory-glow', 'defeat-shake');
+  showScreen('menu');
+});
+
+restartBtn.addEventListener('click', () => {
+  gameContainer.classList.remove('victory-glow', 'defeat-shake');
+  startBattle();
+});
+</script>
+
+</body>
+</html>
